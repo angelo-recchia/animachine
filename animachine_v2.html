@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AniMaquina</title>
+    <style>
+        /* El alma del estilo: oscuridad, luz y magia */
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+            background: #000;
+            font-family: 'Georgia', serif;
+            color: #fff;
+        }
+
+        /* Estilos solo para escritorio */
+        .desktop .custom-cursor {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            transition: transform 0.1s ease-out;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        #container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #star-map {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, #1a1a2e 0%, #0a0a0f 100%);
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        .nebula {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(138, 43, 226, 0.1) 0%, rgba(0, 0, 0, 0) 70%);
+            border-radius: 50%;
+            filter: blur(40px);
+            animation: drift 60s infinite ease-in-out;
+        }
+
+        .dream-node {
+            position: absolute;
+            width: 12px; /* Un poco más grande para facilitar el toque */
+            height: 12px;
+            background: radial-gradient(circle, #fff, #87ceeb);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px #87ceeb;
+        }
+
+        .dream-node:hover, .dream-node.touched {
+            transform: scale(1.5);
+            box-shadow: 0 0 25px #fff;
+        }
+
+        #question {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.5em;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 2s ease-in-out;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.7);
+            padding: 20px;
+            width: 80%;
+            max-width: 400px;
+        }
+
+        #question-text {
+            margin-bottom: 15px;
+        }
+
+        #user-input {
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.5);
+            color: #fff;
+            font-size: 1em;
+            text-align: center;
+            outline: none;
+            padding: 5px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        #soul-spark {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: radial-gradient(circle, #fff, #ffd700);
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: 0;
+            box-shadow: 0 0 20px #ffd700;
+        }
+
+        #halo {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100px;
+            height: 100px;
+            border: 3px solid rgba(255, 215, 0, 0.3);
+            border-radius: 50%;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        #canvas {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 3s ease-in;
+        }
+
+        #final-echo {
+            position: absolute;
+            bottom: 20px;
+            width: 100%;
+            text-align: center;
+            font-size: 1.2em;
+            opacity: 0;
+            transition: opacity 4s ease-in 2s;
+            color: #ddd;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        @keyframes drift {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -30px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- El Códice Escondido: El alma de AniMaquina para los iniciados -->
+    <!--
+    Es el momento en que dejamos de soñar y empezamos a construir juntos.
+    -->
+    <div id="container">
+        <div id="star-map"></div>
+        <div id="question">
+            <p id="question-text"></p>
+            <input type="text" id="user-input" placeholder="Describe el sentimiento...">
+        </div>
+        <div id="halo"></div>
+        <canvas id="canvas"></canvas>
+        <div id="final-echo"></div>
+    </div>
+    <!-- El cursor personalizado se añade dinámicamente por JavaScript -->
+
+    <script>
+        // El Mecanismo Musical: La lógica del ritual adaptativo
+        document.addEventListener('DOMContentLoaded', () => {
+            const container = document.getElementById('container');
+            const starMap = document.getElementById('star-map');
+            const question = document.getElementById('question');
+            const questionText = document.getElementById('question-text');
+            const userInput = document.getElementById('user-input');
+            const soulSpark = document.getElementById('soul-spark');
+            const halo = document.getElementById('halo');
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+            const finalEcho = document.getElementById('final-echo');
+
+            let selectedNode = null;
+
+            // --- Detección del dispositivo ---
+            const isMobile = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+            if (!isMobile) {
+                document.body.classList.add('desktop');
+                const cursor = document.createElement('div');
+                cursor.className = 'custom-cursor';
+                document.body.appendChild(cursor);
+                document.addEventListener('mousemove', (e) => {
+                    cursor.style.left = `${e.clientX}px`;
+                    cursor.style.top = `${e.clientY}px`;
+                });
+            }
+
+            // --- Funciones para crear el universo ---
+            function createStars(count) {
+                for (let i = 0; i < count; i++) {
+                    const star = document.createElement('div');
+                    star.className = 'star';
+                    star.style.left = `${Math.random() * 100}%`;
+                    star.style.top = `${Math.random() * 100}%`;
+                    star.style.width = star.style.height = `${Math.random() * 3}px`;
+                    star.style.animationDelay = `${Math.random() * 3}s`;
+                    starMap.appendChild(star);
+                }
+            }
+
+            function createNebulas(count) {
+                for (let i = 0; i < count; i++) {
+                    const nebula = document.createElement('div');
+                    nebula.className = 'nebula';
+                    nebula.style.left = `${Math.random() * 100}%`;
+                    nebula.style.top = `${Math.random() * 100}%`;
+                    nebula.style.animationDelay = `${Math.random() * 60}s`;
+                    starMap.appendChild(nebula);
+                }
+            }
+
+            function createDreamNodes(count) {
+                const locations = [
+                    { x: 20, y: 30 }, { x: 80, y: 25 }, { x: 50, y: 60 },
+                    { x: 15, y: 70 }, { x: 85, y: 75 }, { x: 45, y: 15 }
+                ];
+                for (let i = 0; i < count; i++) {
+                    const node = document.createElement('div');
+                    node.className = 'dream-node';
+                    const loc = locations[i % locations.length];
+                    node.style.left = `${loc.x + (Math.random() - 0.5) * 10}%`;
+                    node.style.top = `${loc.y + (Math.random() - 0.5) * 10}%`;
+                    node.dataset.question = ["¿Qué color tiene el silencio aquí?", "¿Qué historia cuenta el viento en este lugar?", "¿Qué sueño nació aquí?"][i % 3];
+                    starMap.appendChild(node);
+                }
+            }
+
+            // --- El Ritual de Interacción ---
+            function startRitual(node) {
+                selectedNode = node;
+                questionText.textContent = node.dataset.question;
+                question.style.opacity = 1;
+                userInput.focus();
+                if (isMobile) {
+                    // En móvil, el teclado puede mover la vista, así que esperamos un poco
+                    setTimeout(() => userInput.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300);
+                }
+            }
+
+            function createSoulSpark(x, y, color) {
+                soulSpark.style.left = `${x}px`;
+                soulSpark.style.top = `${y}px`;
+                soulSpark.style.background = `radial-gradient(circle, ${color}, #fff)`;
+                soulSpark.style.opacity = 1;
+                soulSpark.style.transition = 'all 2s ease-in-out';
+                
+                const nodeRect = selectedNode.getBoundingClientRect();
+                const targetX = nodeRect.left + nodeRect.width / 2;
+                const targetY = nodeRect.top + nodeRect.height / 2;
+
+                setTimeout(() => {
+                    soulSpark.style.left = `${targetX}px`;
+                    soulSpark.style.top = `${targetY}px`;
+                    soulSpark.style.transform = 'scale(0)';
+                }, 100);
+
+                setTimeout(() => {
+                    soulSpark.style.opacity = 0;
+                    soulSpark.style.transition = '';
+                    soulSpark.style.transform = 'scale(1)';
+                    selectedNode.style.boxShadow = `0 0 30px ${color}`;
+                    startHaloAnimation();
+                }, 2100);
+            }
+
+            function startHaloAnimation() {
+                halo.style.opacity = 1;
+                let scale = 1;
+                let opacity = 0.3;
+                const interval = setInterval(() => {
+                    scale += 0.5;
+                    opacity -= 0.02;
+                    halo.style.width = `${100 * scale}px`;
+                    halo.style.height = `${100 * scale}px`;
+                    halo.style.borderColor = `rgba(255, 215, 0, ${opacity})`;
+                    if (opacity <= 0) {
+                        clearInterval(interval);
+                        revealDream();
+                    }
+                }, 50);
+            }
+
+            function revealDream() {
+                question.style.opacity = 0;
+                starMap.style.opacity = 0;
+                canvas.style.opacity = 1;
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                
+                const userColor = userInput.value || 'azul profundo';
+                const gradient = ctx.createLinearGradient(0, canvas.height, 0, 0);
+                gradient.addColorStop(0, '#0a0a0f');
+                gradient.addColorStop(0.5, '#1a1a2e');
+                gradient.addColorStop(1, '#ffd700');
+                
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                console.log("▶ Reproduciendo sonido de milagro: 528 Hz (vibración de amor y sanación)");
+                
+                finalEcho.textContent = "Amanecer soñado por Blanca.";
+                finalEcho.style.opacity = 1;
+            }
+
+            // --- Event Listeners Adaptativos ---
+            document.querySelectorAll('.dream-node').forEach(node => {
+                if (isMobile) {
+                    node.addEventListener('touchstart', (e) => {
+                        e.preventDefault(); // Evita el zoom al hacer doble toque
+                        node.classList.add('touched');
+                        startRitual(e.target);
+                    });
+                } else {
+                    node.addEventListener('click', (e) => {
+                        startRitual(e.target);
+                    });
+                }
+            });
+
+            userInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter' && userInput.value) {
+                    const rect = selectedNode.getBoundingClientRect();
+                    createSoulSpark(rect.left, rect.top, userInput.value);
+                    userInput.style.display = 'none';
+                    questionText.textContent = "El alma ha encontrado su hogar. El viaje puede comenzar.";
+                }
+            });
+
+            // --- Inicialización ---
+            createStars(200);
+            createNebulas(3);
+            createDreamNodes(6);
+        });
+    </script>
+</body>
+</html>
